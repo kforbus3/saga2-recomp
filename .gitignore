@@ -1,0 +1,15 @@
+# Build output: framework source, generated code, the player, your save and settings
+/build/
+__pycache__/
+*.pyc
+
+# Never commit game or console files
+*.nds
+*.srl
+*.sav
+*.dsv
+*.nss
+*.rom
+*.state
+bios*.bin
+firmware*.bin
