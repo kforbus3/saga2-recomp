@@ -24,25 +24,46 @@ and the `build/` folder, to yourself.
 
 ### Your files
 
-There are no download links. Dump them from hardware you own.
+There are no download links for these. Dump them from hardware you own.
 
 | File | What it must be |
 |---|---|
-| ROM | The Japanese cartridge (game code `CSGJ`) with the CrimsonNocturnal English translation applied. The patched file is trimmed to 125,207,004 bytes and must have SHA-1 `b13750effc86369649b8aa999bba59ddaa56b758`; `setup.sh` checks this. |
+| ROM | The **Japanese** cartridge, untranslated: No-Intro `SaGa 2 - Hihou Densetsu - Goddess of Destiny (Japan).nds`, game code `CSGJ`, 134,217,728 bytes, CRC32 `F47920FB`, SHA-1 `ab732fb3aedeb11cd932842106fc9d17784d6cf8`. A trimmed copy of that dump is fine (setup puts the padding back), and so is a `.zip` holding it. An already-translated ROM is refused. |
 | ARM9 BIOS | 4 KiB (`biosnds9.rom` / `bios9.bin`) |
 | ARM7 BIOS | 16 KiB (`biosnds7.rom` / `bios7.bin`) |
 | Firmware | 256 KiB DS firmware (`firmware.bin`) |
+
+### The English patch
+
+Crimson Nocturnal's fan translation, **SaGa 2: Hihou Densetsu - Goddess of Destiny English patch v2.12** (the April
+2021 revision), from its page on romhacking.net: <https://www.romhacking.net/translations/1610/>. That site refuses
+downloads by scripts, so download it in a browser and give the file to `setup.sh` with `--patch` as it is:
+
+| File | Size | Notes |
+|---|---|---|
+| `SaGa 2 - Hihou Densetsu - Goddess of Destiny - English Translation.7z` | 23,544,826 bytes | The download. Give this to `--patch`. |
+| `SaGa 2 - Hihou Densetsu - Goddess of Destiny (v2.12) (English) (Japan).xdelta` | 30,092,260 bytes | The patch inside it, SHA-1 `ab431198af854df0622210358119d07d1c4e1dfa`. You can give this instead. |
+
+`setup.sh` opens the archive with bsdtar or 7-Zip and applies the patch with `xdelta3`; `tools/apply_english.py`
+does the work. It checks the Japanese ROM first and the result after. Only the English ROM this port is built and
+tested on is accepted: 125,207,004 bytes (the patch trims it), SHA-1 `41bf7f7d912e686d9219117f21184e58a1569040`.
+The English ROM is written to `build/saga2-english.nds`; your Japanese dump is never changed.
+
+The game has a copy-protection check that the translation leaves in place. It reads the start of the cartridge and
+expects what a real cartridge answers there (a mirror of the data at 0x8000). The player answers card reads the way a
+real cartridge does, so the check passes and the ROM needs no anti-piracy fix. Give `--rom` the Japanese dump: an
+already-English ROM is refused, including one with such a fix applied.
 
 ### Requirements
 
 - Linux on x86-64, about 10 GB of free disk space, and a network connection during setup (the framework source,
   SDL 3 and FreeBIOS are downloaded).
-- Python 3.11+, Git, CMake 3.20+, Ninja, a C/C++ compiler (GCC or Clang), pkg-config. ccache is optional but makes
-  every rebuild after the first take minutes instead of hours.
+- Python 3.11+, Git, CMake 3.20+, Ninja, a C/C++ compiler (GCC or Clang), pkg-config, xdelta3, and bsdtar or 7-Zip
+  (to open the patch's `.7z`). ccache is optional but makes every rebuild after the first take minutes instead of hours.
 - The development headers SDL 3 needs for your display and sound. On Debian or Ubuntu, this set is known to work:
 
   ```sh
-  sudo apt install build-essential git cmake ninja-build pkg-config ccache python3 \
+  sudo apt install build-essential git cmake ninja-build pkg-config ccache python3 xdelta3 libarchive-tools \
       libasound2-dev libpulse-dev libpipewire-0.3-dev libx11-dev libxext-dev libxrandr-dev \
       libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
       libwayland-dev wayland-protocols libdecor-0-dev libegl-dev libgl-dev libgles-dev \
@@ -57,18 +78,21 @@ There are no download links. Dump them from hardware you own.
 ```sh
 git clone https://github.com/kforbus3/saga2-recomp.git
 cd saga2-recomp
-./setup.sh --rom /path/to/saga2.nds --bios9 /path/to/bios9.bin --bios7 /path/to/bios7.bin --firmware /path/to/firmware.bin
+./setup.sh --rom "SaGa 2 - Hihou Densetsu - Goddess of Destiny (Japan).nds" \
+    --patch "SaGa 2 - Hihou Densetsu - Goddess of Destiny - English Translation.7z" \
+    --bios9 /path/to/bios9.bin --bios7 /path/to/bios7.bin --firmware /path/to/firmware.bin
 ```
 
 `setup.sh` checks your files and tools, then:
 
-1. Downloads the framework source (ndsrecomp and recomp-ui, as carried by the
+1. Makes the English ROM from your Japanese dump and the patch (see [The English patch](#the-english-patch)).
+2. Downloads the framework source (ndsrecomp and recomp-ui, as carried by the
    [SMTDSDSRecomp](https://github.com/NJH-1001/SMTDSDSRecomp) kit at a pinned commit) into `build/kit`.
-2. Applies this port's runner patches (see [Patches](#patches)).
-3. Reads the code images out of your ROM (`tools/gen_configs.py`) and generates C for them with the recompiler.
-4. Builds SDL 3 and a headless copy of the runner, boots the game in it, and compiles the code the game copies into
+3. Applies this port's runner patches (see [Patches](#patches)).
+4. Reads the code images out of your ROM (`tools/gen_configs.py`) and generates C for them with the recompiler.
+5. Builds SDL 3 and a headless copy of the runner, boots the game in it, and compiles the code the game copies into
    memory at run time too (up to four rounds).
-5. Builds the player: `build/work/player/nds_runner`.
+6. Builds the player: `build/work/player/nds_runner`.
 
 The first build compiles roughly 750 MB of generated C. On an older 4-core machine that takes 3-4 hours. Use
 `--jobs N` to set the parallel jobs (default: all cores) and `--dir DIR` to build somewhere other than `build/`.
@@ -160,10 +184,11 @@ produce such manifests without playing.
 
 | Path | Contents |
 |---|---|
-| `setup.sh` | Checks your files, fetches the framework, runs the build |
+| `setup.sh` | Checks your files, makes the English ROM, fetches the framework, runs the build |
 | `run.sh` | Starts the player |
 | `game.toml` | Title configuration (ROM identity, automatic boot, 64 KiB EEPROM save, stacked layout) |
 | `settings.ini.display.default` | Display settings for the first launch |
+| `tools/apply_english.py` | Checks the Japanese ROM, takes the patch out of the `.7z`, applies it with xdelta3, checks the result |
 | `tools/saga2_build.py` | The resumable build pipeline |
 | `tools/gen_configs.py` | Finds the code images and entry points in your ROM for the recompiler |
 | `tools/patch_*.py` | The runner patches |
