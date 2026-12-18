@@ -33,16 +33,21 @@ There are no download links for these. Dump them from hardware you own.
 | ARM7 BIOS | 16 KiB (`biosnds7.rom` / `bios7.bin`) |
 | Firmware | 256 KiB DS firmware (`firmware.bin`) |
 
-### The English patch
+### The English patch: applied for you
 
 Crimson Nocturnal's fan translation, **SaGa 2: Hihou Densetsu - Goddess of Destiny English patch v2.12** (the April
-2021 revision), from its page on romhacking.net: <https://www.romhacking.net/translations/1610/>. That site refuses
-downloads by scripts, so download it in a browser and give the file to `setup.sh` with `--patch` as it is:
+2021 revision). `setup.sh` applies it to your Japanese dump itself; you never patch anything by hand.
+
+The one thing it cannot do is download it: the translation lives on romhacking.net, which refuses downloads by
+scripts. So download it once, in a browser, from its page there,
+<https://www.romhacking.net/translations/1610/>, and leave it in your Downloads folder (or put it in the folder
+you run `setup.sh` from). `setup.sh` finds it there on its own, by its exact size, so a copy your browser renamed
+(`... (1).7z`) is found too. `--patch FILE` points at it anywhere else.
 
 | File | Size | Notes |
 |---|---|---|
-| `SaGa 2 - Hihou Densetsu - Goddess of Destiny - English Translation.7z` | 23,544,826 bytes | The download. Give this to `--patch`. |
-| `SaGa 2 - Hihou Densetsu - Goddess of Destiny (v2.12) (English) (Japan).xdelta` | 30,092,260 bytes | The patch inside it, SHA-1 `ab431198af854df0622210358119d07d1c4e1dfa`. You can give this instead. |
+| `SaGa 2 - Hihou Densetsu - Goddess of Destiny - English Translation.7z` | 23,544,826 bytes | The download, as it is. |
+| `SaGa 2 - Hihou Densetsu - Goddess of Destiny (v2.12) (English) (Japan).xdelta` | 30,092,260 bytes | The patch inside it, SHA-1 `ab431198af854df0622210358119d07d1c4e1dfa`. Found and accepted as well. |
 
 `setup.sh` opens the archive with bsdtar or 7-Zip and applies the patch with `xdelta3`; `tools/apply_english.py`
 does the work. It checks the Japanese ROM first and the result after. Only the English ROM this port is built and
@@ -79,13 +84,13 @@ already-English ROM is refused, including one with such a fix applied.
 git clone https://github.com/kforbus3/saga2-recomp.git
 cd saga2-recomp
 ./setup.sh --rom "SaGa 2 - Hihou Densetsu - Goddess of Destiny (Japan).nds" \
-    --patch "SaGa 2 - Hihou Densetsu - Goddess of Destiny - English Translation.7z" \
     --bios9 /path/to/bios9.bin --bios7 /path/to/bios7.bin --firmware /path/to/firmware.bin
 ```
 
 `setup.sh` checks your files and tools, then:
 
-1. Makes the English ROM from your Japanese dump and the patch (see [The English patch](#the-english-patch)).
+1. Finds the English patch and makes the English ROM from your Japanese dump (see
+   [The English patch](#the-english-patch-applied-for-you)).
 2. Downloads the framework source (ndsrecomp and recomp-ui, as carried by the
    [SMTDSDSRecomp](https://github.com/NJH-1001/SMTDSDSRecomp) kit at a pinned commit) into `build/kit`.
 3. Applies this port's runner patches (see [Patches](#patches)).
